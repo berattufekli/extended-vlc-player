@@ -33,7 +33,11 @@ const { mergeContents } = require('@expo/config-plugins/build/utils/generateCode
 // ---- iOS Podfile ---------------------------------------------------------
 
 const PODFILE_TAG = 'extended-vlc-player-pod';
-const PODFILE_LINE = (vlcVersion) => `  pod 'MobileVLCKit', '~> ${vlcVersion}'`;
+// Apple TV has its own VLCKit. EXPO_TV is how @react-native-tvos/config-tv picks the target.
+const isTV = ['1', 'true'].includes(String(process.env.EXPO_TV).toLowerCase());
+const VLC_POD = isTV ? 'TVVLCKit' : 'MobileVLCKit';
+const DEPLOYMENT_TARGET = isTV ? 'TVOS_DEPLOYMENT_TARGET' : 'IPHONEOS_DEPLOYMENT_TARGET';
+const PODFILE_LINE = (vlcVersion) => `  pod '${VLC_POD}', '~> ${vlcVersion}'`;
 
 function withIosPods(config, options) {
   const vlcVersion = (options?.ios?.mobileVlcKitVersion || '3.7.3').toString();
@@ -52,7 +56,7 @@ function withIosPods(config, options) {
     podConfig.modResults.contents = mergeContents({
       tag: PODFILE_TAG,
       src: newSrc,
-      newSrc: `\n  # extended-vlc-player: configure MobileVLCKit static link + de-dupe libc++\n  installer.pods_project.targets.each do |target|\n    if target.name == 'MobileVLCKit'\n      target.build_configurations.each do |config|\n        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '16.4'\n      end\n    end\n  end\n`,
+      newSrc: `\n  # extended-vlc-player: configure ${VLC_POD} static link + de-dupe libc++\n  installer.pods_project.targets.each do |target|\n    if target.name == '${VLC_POD}'\n      target.build_configurations.each do |config|\n        config.build_settings['${DEPLOYMENT_TARGET}'] = '16.4'\n      end\n    end\n  end\n`,
       anchor: /^\s*post_install do \|installer\|$/m,
       offset: 1,
       comment: '#',

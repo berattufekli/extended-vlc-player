@@ -19,7 +19,8 @@ Pod::Spec.new do |s|
   s.static_framework = true
 
   s.dependency 'ExpoModulesCore'
-  s.dependency 'MobileVLCKit', '~> 3.7.0'
+  s.ios.dependency 'MobileVLCKit', '~> 3.7.0'
+  s.tvos.dependency 'TVVLCKit', '~> 3.7.0'
 
   # The view is implemented as an ExpoView, registered through the same
   # View(...) definition as Android. The only Objective-C file is the libVLC

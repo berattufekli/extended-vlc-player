@@ -107,6 +107,8 @@ class ExtendedVlcPlayerModule : Module() {
     }
 
     AsyncFunction("replace") { instanceId: Int, payload: ReplacePayload ->
+      // Look the session up after waiting: it may be destroyed meanwhile.
+      PlayerRegistry.awaitReleases()
       val session = PlayerRegistry.session(instanceId) ?: return@AsyncFunction
       val uri = payload.uri.trim()
       if (uri.isEmpty()) return@AsyncFunction

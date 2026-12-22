@@ -2,7 +2,11 @@ import AVFoundation
 import AVKit
 import CoreMedia
 import Foundation
+#if os(tvOS)
+import TVVLCKit
+#else
 import MobileVLCKit
+#endif
 import UIKit
 
 /// Owns the runtime state of a single VLC media player plus its
@@ -40,7 +44,9 @@ final class PlayerSession: NSObject {
   private var pipStartWaiters: [(Bool) -> Void] = []
   var startsPictureInPictureAutomatically = false {
     didSet {
+#if !os(tvOS)
       pipController?.canStartPictureInPictureAutomaticallyFromInline = startsPictureInPictureAutomatically
+#endif
     }
   }
 
@@ -455,7 +461,9 @@ final class PlayerSession: NSObject {
     )
     let controller = AVPictureInPictureController(contentSource: contentSource)
     controller.delegate = self
+#if !os(tvOS)
     controller.canStartPictureInPictureAutomaticallyFromInline = startsPictureInPictureAutomatically
+#endif
     pipObservations = [
       controller.observe(\.isPictureInPicturePossible, options: [.new]) { [weak self] controller, _ in
         DispatchQueue.main.async {

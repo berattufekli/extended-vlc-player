@@ -159,6 +159,10 @@ class ExtendedVlcPlayerViewComponentView(context: Context, appContext: AppContex
   override fun onDetachedFromWindow() {
     detachFromSession()
     super.onDetachedFromWindow()
+    // A SurfaceView cuts a hole in the window. Android only closes it during a
+    // layout pass, which React Native never requests: without this the previous
+    // screen stays black where the video was.
+    appContext.currentActivity?.window?.decorView?.let { decor -> decor.post { decor.requestLayout() } }
   }
 
   override fun onAttachedToWindow() {

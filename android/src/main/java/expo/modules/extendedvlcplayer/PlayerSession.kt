@@ -510,14 +510,20 @@ class PlayerSession(
   }
 
   fun release() {
-    mainHandler.removeCallbacks(durationPollRunnable)
+    // Anything still touching the player on the main thread would block on
+    // the native lock that stop() holds below.
+    mainHandler.removeCallbacksAndMessages(null)
+    mediaPlayer.setEventListener(null)
     val vout = mediaPlayer.getVLCVout()
     if (vout.areViewsAttached()) {
       vout.detachViews()
     }
-    mediaPlayer.stop()
-    currentMedia?.release()
-    libVlc.release()
+    // stop() joins libVLC's input thread and can take seconds: ANR on main.
+    PlayerRegistry.releaseInBackground {
+      mediaPlayer.stop()
+      currentMedia?.release()
+      libVlc.release()
+    }
   }
 
 }

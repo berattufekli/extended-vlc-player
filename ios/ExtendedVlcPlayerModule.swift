@@ -2,7 +2,11 @@ import AVFoundation
 import AVKit
 import ExpoModulesCore
 import Foundation
+#if os(tvOS)
+import TVVLCKit
+#else
 import MobileVLCKit
+#endif
 
 /**
  * Expo module surface for `extended-vlc-player`.

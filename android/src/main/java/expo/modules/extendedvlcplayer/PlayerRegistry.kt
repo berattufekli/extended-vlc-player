@@ -4,6 +4,10 @@ import android.app.Activity
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.util.Log
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 /**
  * Process-wide registry of active player sessions, keyed by the integer
@@ -13,6 +17,30 @@ object PlayerRegistry {
   private val sessions = mutableMapOf<Int, PlayerSession>()
   private val sessionIdsByView = mutableMapOf<android.view.View, Int>()
   @Volatile var currentActivity: Activity? = null
+  private val releaseExecutor = Executors.newSingleThreadExecutor()
+
+  fun releaseInBackground(block: () -> Unit) {
+    releaseExecutor.execute {
+      try {
+        block()
+      } catch (error: Throwable) {
+        Log.w("ExtendedVlcPlayer", "release failed: ${error.message}")
+      }
+    }
+  }
+
+  /**
+   * Waits for destroyed players to close their streams. Many IPTV accounts
+   * allow one connection, so the next stream must not open before that.
+   * Bounded, and must never be called on the main thread.
+   */
+  fun awaitReleases() {
+    try {
+      releaseExecutor.submit {}.get(3, TimeUnit.SECONDS)
+    } catch (error: TimeoutException) {
+      Log.w("ExtendedVlcPlayer", "previous player is still closing")
+    }
+  }
 
   @Synchronized
   fun create(context: Context): Pair<Int, PlayerSession> {
